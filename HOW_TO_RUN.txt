@@ -1,0 +1,94 @@
+FIREBASE NOTES APP - WEEK 3 - HOW TO RUN
+=========================================
+
+This week the app needs YOUR OWN Firebase project (free). Follow the
+steps in order. Total setup time: about 10 minutes.
+
+STEP 1: Create the Flutter project
+  cd /d D:\
+  flutter create notes_app
+  Then copy this ZIP's contents INTO D:\notes_app (Replace = Yes).
+
+STEP 2: Create a Firebase project
+  1. Go to console.firebase.google.com and sign in with your Google account.
+  2. Click "Create a project" (or Add project).
+  3. Name: notes-app  (any name is fine) -> Continue.
+  4. Google Analytics: turn it OFF (not needed) -> Create project.
+
+STEP 3: Add the Android app to Firebase
+  1. In the project overview, click the Android icon.
+  2. Android package name:  com.example.notes_app
+     (This must match exactly - it is the default package of the
+      project you created in Step 1.)
+  3. App nickname: Notes App  -> Register app.
+  4. Download google-services.json.
+  5. Put that file here:  D:\notes_app\android\app\google-services.json
+  6. Click Next, Next, Continue to console. (Ignore the SDK steps
+     shown there - the code already has everything.)
+
+STEP 4: Turn on Email/Password login
+  1. Left menu: Build -> Authentication -> Get started.
+  2. Sign-in method tab -> Email/Password -> Enable -> Save.
+
+STEP 5: Create the Firestore database
+  1. Left menu: Build -> Firestore Database -> Create database.
+  2. Choose "Start in test mode" -> Next -> choose a location
+     (asia-south1 / Mumbai is closest) -> Enable.
+  3. IMPORTANT - set secure rules: open the "Rules" tab, delete
+     everything there and paste this, then click Publish:
+
+     rules_version = '2';
+     service cloud.firestore {
+       match /databases/{database}/documents {
+         match /users/{userId}/notes/{noteId} {
+           allow read, write: if request.auth != null
+                              && request.auth.uid == userId;
+         }
+       }
+     }
+
+     (This means each user can only read/write their OWN notes.)
+
+STEP 6: Add the Google Services Gradle plugin (2 small edits)
+
+  A) Open D:\notes_app\android\settings.gradle.kts
+     Inside the plugins { ... } block, add this line:
+
+     id("com.google.gms.google-services") version "4.4.2" apply false
+
+  B) Open D:\notes_app\android\app\build.gradle.kts
+     Inside the plugins { ... } block, add this line:
+
+     id("com.google.gms.google-services")
+
+STEP 7: Run the app
+  cd /d D:\notes_app
+  flutter pub get
+  flutter run
+  (Phone connected, USB debugging ON, internet ON.)
+
+  First run takes longer because Firebase libraries download.
+  Register a new account in the app, add a few notes, then check
+  Firebase Console -> Firestore Database: your notes will appear
+  there under users -> (your uid) -> notes. That is the real-time
+  cloud sync working.
+
+STEP 8 (OPTIONAL BONUS - image upload):
+  Firebase Storage may ask you to upgrade to the Blaze plan.
+  If it does, SKIP it - the bonus is optional. The app still works;
+  attaching an image will simply save the note without the image.
+  If Storage is available: Build -> Storage -> Get started ->
+  test mode -> Done. Then image upload will work automatically.
+
+TROUBLESHOOTING
+- "No Firebase App '[DEFAULT]' has been created":
+  google-services.json is missing or in the wrong folder.
+  It must be exactly: D:\notes_app\android\app\google-services.json
+- Login says "operation-not-allowed":
+  Email/Password sign-in is not enabled (Step 4).
+- Notes do not load / PERMISSION_DENIED:
+  Firestore rules were not published (Step 5.3), or database
+  was not created.
+- Build error about google-services plugin:
+  Check both Gradle edits in Step 6, then run: flutter clean
+  and flutter run again.
